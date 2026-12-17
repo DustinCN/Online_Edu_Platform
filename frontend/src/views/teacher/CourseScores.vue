@@ -30,9 +30,10 @@
             <tr v-for="s in scores" :key="s.scoreId">
               <td>{{ s.studentId }}</td>
               <td>{{ s.studentName || '-' }}</td>
-              <td><strong>{{ s.score }}</strong></td>
+              <td><strong>{{ hasGrade(s.score) ? s.score : '—' }}</strong></td>
               <td>
-                <span class="tag" :class="isPassed(s.score) ? 'tag-pass' : 'tag-fail'">
+                <span v-if="!hasGrade(s.score)" class="tag">待录入</span>
+                <span v-else class="tag" :class="isPassed(s.score) ? 'tag-pass' : 'tag-fail'">
                   {{ isPassed(s.score) ? '通过' : '未通过' }}
                 </span>
               </td>
@@ -41,7 +42,7 @@
               <td>{{ s.comment || '-' }}</td>
               <td>{{ formatDateTime(s.updatedAt) }}</td>
               <td style="white-space:nowrap;">
-                <button class="btn btn-outline btn-sm" @click="openEdit(s)">修改</button>
+                <button class="btn btn-outline btn-sm" @click="openEdit(s)">{{ hasGrade(s.score) ? '修改' : '录入' }}</button>
                 <button class="btn btn-danger btn-sm" @click="remove(s)">删除</button>
               </td>
             </tr>
@@ -74,7 +75,7 @@
                 <option value="重修">重修</option>
               </select>
             </div>
-            <div class="form-group" :class="modal.editing ? '' : ''">
+            <div class="form-group">
               <label class="field-label">考试时间</label>
               <input v-model="modal.form.examTime" type="datetime-local" />
             </div>
@@ -99,6 +100,7 @@
 import { reactive, ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { courseApi } from '@/api/course'
+import { hasGrade, validateGrade } from '@/utils/grade'
 import { scoreApi } from '@/api/score'
 import { notify } from '@/composables/useToast'
 import { formatDateTime, isPassed, toBackendDateTime, toLocalDateTime } from '@/utils/format'
@@ -134,7 +136,7 @@ function openEdit(s) {
   modal.scoreId = s.scoreId
   modal.form = {
     studentId: s.studentId,
-    score: s.score,
+    score: s.score ?? '',
     examType: s.examType,
     examTime: toLocalDateTime(s.examTime),
     comment: s.comment || ''
@@ -166,9 +168,7 @@ function validate() {
     if (!f.studentId?.trim()) return '请输入学号'
     if (!['期末', '期中', '补考', '重修'].includes(f.examType)) return '请选择考试类型'
   }
-  const sc = Number(f.score)
-  if (isNaN(sc) || sc < 0 || sc > 100) return '分数必须在 0 ~ 100 之间'
-  return ''
+  return validateGrade(f.score)
 }
 
 async function submitModal() {
@@ -204,7 +204,7 @@ async function submitModal() {
 }
 
 async function remove(s) {
-  if (!confirm(`确认删除 ${s.studentId}（${s.studentName || '?'}）的成绩？`)) return
+  if (!confirm(`确认删除该记录？如果这是该学生在本课程的最后一条记录，同时会移除其选课。`)) return
   try {
     await scoreApi.remove(s.scoreId)
     notify.success('删除成功')
