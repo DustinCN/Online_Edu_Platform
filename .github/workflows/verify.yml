@@ -1,0 +1,48 @@
+name: Verify
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Test and build Vue
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Verify Spring Boot and package the application
+        run: mvn -B -ntp -f backend/pom.xml -Pweb clean verify
+      - name: Check the packaged pages and API
+        run: |
+          java -jar backend/target/online-edu-platform-1.0.0.jar > "$RUNNER_TEMP/demo.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          base=http://127.0.0.1:8080
+          curl --fail --silent --show-error --retry-connrefused --retry 30 --retry-delay 1 "$base/api/courses" | jq -e '.code == 0 and .data == []'
+          for page in / /courses /login /student/transcript /teacher/courses/new; do
+            curl -fsS "$base$page" | grep -q 'id="app"'
+          done
