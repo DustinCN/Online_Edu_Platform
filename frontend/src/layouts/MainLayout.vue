@@ -16,7 +16,7 @@
             <span>{{ item.icon }}</span><span>{{ item.label }}</span>
           </router-link>
         </template>
-        <router-link to="/courses" class="nav-link">
+        <router-link v-if="auth.isTeacher" to="/courses" class="nav-link">
           <span>📚</span><span>课程中心</span>
         </router-link>
       </nav>

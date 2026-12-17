@@ -33,8 +33,12 @@
         {{ enrolling ? '选课中...' : '立即选课' }}
       </button>
       <router-link v-else-if="!auth.isLoggedIn" :to="{ name: 'login', query: { redirect: $route.fullPath } }" class="btn btn-primary">登录后选课</router-link>
-      <router-link to="/courses" class="btn btn-outline">返回课程列表</router-link>
+      <router-link :to="auth.isStudent ? '/student/courses' : '/courses'" class="btn btn-outline">返回课程列表</router-link>
     </div>
+  </div>
+  <div v-else class="empty">
+    <p>无法查看这门课程，请检查课程是否开放或重新登录。</p>
+    <router-link to="/courses">返回课程列表</router-link>
   </div>
 </template>
 
@@ -56,6 +60,8 @@ async function load() {
   loading.value = true
   try {
     course.value = await courseApi.detail(route.params.courseId)
+  } catch {
+    course.value = null
   } finally {
     loading.value = false
   }

@@ -13,7 +13,15 @@
 
     <div v-else-if="courses.length === 0" class="empty">
       <div class="icon">📭</div>
-      <div>暂无开放课程</div>
+      <div v-if="keyword.trim()">未找到匹配的课程，请换个关键词或点击重置。</div>
+      <template v-else>
+        <div>暂无开放课程</div>
+        <p v-if="!auth.isLoggedIn">
+          初次使用？请先<router-link to="/register/teacher">注册教师账号</router-link>，登录后新建并开放课程。
+        </p>
+        <p v-else-if="auth.isTeacher"><router-link to="/teacher/courses/new">新建课程</router-link></p>
+        <p v-else>教师开放课程后，你就可以在这里选课了。</p>
+      </template>
     </div>
 
     <div v-else class="course-grid">
