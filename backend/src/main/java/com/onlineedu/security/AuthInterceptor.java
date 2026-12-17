@@ -24,11 +24,13 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (!(handler instanceof HandlerMethod)) {
             return true;
         }
-        if (this.isPublicGet(request)) {
-            return true;
-        }
         String token = this.resolveToken(request);
         Optional<LoginUser> userOptional = this.tokenStore.resolve(token);
+        // 课程目录公开，详情仍需要区分游客、任课教师与已选课学生。
+        if (this.isPublicGet(request)) {
+            userOptional.ifPresent(user -> request.setAttribute("loginUser", user));
+            return true;
+        }
         if (!userOptional.isPresent()) {
             throw BusinessException.unauthorized("登录已失效，请重新登录");
         }

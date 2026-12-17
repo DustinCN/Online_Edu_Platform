@@ -123,8 +123,20 @@ class PlatformFlowTest {
         call(patch(COURSE + "/status"), teacher, Map.of("status", 0), 200);
         assertThat(call(get("/api/courses"), null, null, 200).size()).isZero();
         enroll(400);
+        call(get(COURSE), null, null, 404);
+        call(get(COURSE), student, null, 404);
+        call(get(COURSE), teacher, null, 200);
         call(delete(COURSE), teacher, null, 200);
         call(get(COURSE), null, null, 404);
+    }
+
+    @Test
+    void existingEnrollmentStillHasReadAccessAfterClosure() throws Exception {
+        enroll(200);
+        call(patch(COURSE + "/status"), teacher, Map.of("status", 0), 200);
+        call(get(COURSE), student, null, 200);
+        call(get(COURSE), null, null, 404);
+        call(get(COURSE), registerTeacher("T102"), null, 404);
     }
 
     @ParameterizedTest

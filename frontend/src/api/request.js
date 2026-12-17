@@ -34,14 +34,18 @@ request.interceptors.response.use(
       const status = error.response.status
       const body = error.response.data
       // Vite 代理或网关在后端不可达时返回非 JSON 的 500 文本
-      const isProxyError = typeof body === 'string' || (body && !('code' in body))
+      const isProxyError = status >= 500 && (!body || typeof body !== 'object' || !('code' in body))
       const message = isProxyError
         ? '无法连接后端服务，请确认后端已启动并监听 8080 端口'
         : (body && body.message) || error.message
       if (status === 401) {
         auth.logout()
         notify.error(message || '登录已失效，请重新登录')
-        router.push({ name: 'login', query: { redirect: router.currentRoute.value.fullPath } })
+        const current = router.currentRoute.value
+        // 在登录页输错密码时保留原本的目标地址，避免把登录页套进 redirect。
+        if (current.name !== 'login') {
+          router.replace({ name: 'login', query: { redirect: current.fullPath } })
+        }
       } else if (status === 403) {
         notify.error(message || '无权限执行该操作')
       } else if (status === 404) {

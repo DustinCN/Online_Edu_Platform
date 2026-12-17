@@ -15,12 +15,15 @@ import com.onlineedu.security.TokenStore;
 import com.onlineedu.service.AuthService;
 import java.time.Year;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthServiceImpl implements AuthService {
+    private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
     private final StudentDao studentDao;
     private final TeacherDao teacherDao;
     private final PasswordEncoder passwordEncoder;
@@ -85,18 +88,23 @@ public class AuthServiceImpl implements AuthService {
         Optional<Student> student = this.studentDao.findByAccount(account);
         if (student.isPresent()) {
             if (!this.passwordMatches(rawPassword, student.get().getPasswordHash())) {
-                throw BusinessException.unauthorized("账号或密码错误");
+                throw invalidCredentials();
             }
             return this.issueToken(student.get().getStudentId(), student.get().getName(), Role.STUDENT);
         }
         Optional<Teacher> teacher = this.teacherDao.findByAccount(account);
         if (teacher.isPresent()) {
             if (!this.passwordMatches(rawPassword, teacher.get().getPasswordHash())) {
-                throw BusinessException.unauthorized("账号或密码错误");
+                throw invalidCredentials();
             }
             return this.issueToken(teacher.get().getTeacherId(), teacher.get().getName(), Role.TEACHER);
         }
-        throw BusinessException.unauthorized("账号或密码错误");
+        throw invalidCredentials();
+    }
+
+    private BusinessException invalidCredentials() {
+        log.warn("登录失败：账号或密码错误");
+        return BusinessException.unauthorized("账号或密码错误");
     }
 
     private LoginResponse issueToken(String userId, String name, Role role) {

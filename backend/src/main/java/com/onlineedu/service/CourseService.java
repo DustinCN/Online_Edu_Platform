@@ -8,7 +8,7 @@ import java.util.List;
 public interface CourseService {
     List<Course> listOpenCourses(String keyword);
 
-    Course getById(String courseId);
+    Course getVisibleCourse(String courseId, LoginUser user);
 
     List<Course> listTeachingCourses(LoginUser teacher);
 
