@@ -1,0 +1,26 @@
+package com.onlineedu.dto;
+
+import javax.validation.constraints.NotBlank;
+
+public class LoginRequest {
+    @NotBlank(message="账号不能为空")
+    private String account;
+    @NotBlank(message="密码不能为空")
+    private String password;
+
+    public String getAccount() {
+        return this.account;
+    }
+
+    public void setAccount(String account) {
+        this.account = account;
+    }
+
+    public String getPassword() {
+        return this.password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+}
