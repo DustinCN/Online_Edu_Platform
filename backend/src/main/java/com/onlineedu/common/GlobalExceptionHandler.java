@@ -1,7 +1,9 @@
 package com.onlineedu.common;
 
 import java.util.List;
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.ConstraintViolationException;
+import org.springframework.web.servlet.HandlerMapping;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
@@ -67,13 +69,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<Result<Void>> handleDuplicateKey(DuplicateKeyException e) {
-        log.warn("唯一约束冲突: {}", (Object)e.getMostSpecificCause().getMessage());
+        log.warn("写入被拒绝：唯一约束冲突");
         return this.badRequest("数据已存在，请检查学号、身份证号或课程号是否重复");
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Result<Void>> handleDataIntegrity(DataIntegrityViolationException e) {
-        log.warn("完整性约束冲突: {}", (Object)e.getMostSpecificCause().getMessage());
+        log.warn("写入被拒绝：数据完整性约束冲突");
         return this.badRequest("数据不符合完整性约束，请检查关联数据是否存在");
     }
 
@@ -84,8 +86,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Result<Void>> handleUnexpected(Exception e) {
-        log.error("未处理异常", e);
+    public ResponseEntity<Result<Void>> handleUnexpected(Exception e, HttpServletRequest request) {
+        // 只记录路由模板，不把学号、查询参数或登录凭证拼进日志。
+        Object route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        log.error("未处理异常 method={} route={}", request.getMethod(), route, e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Result.fail(500, "系统异常，请联系管理员"));
     }
 

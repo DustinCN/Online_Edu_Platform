@@ -39,8 +39,9 @@ public class CourseController {
     }
 
     @GetMapping(value={"/{courseId}"})
-    public Result<Course> detail(@PathVariable String courseId) {
-        return Result.ok(this.courseService.getById(courseId));
+    public Result<Course> detail(@PathVariable String courseId,
+                                 @RequestAttribute(name = "loginUser", required = false) LoginUser user) {
+        return Result.ok(courseService.getVisibleCourse(courseId, user));
     }
 
     @GetMapping("/mine/teaching")

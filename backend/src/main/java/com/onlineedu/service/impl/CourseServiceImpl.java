@@ -28,7 +28,21 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public Course getById(String courseId) {
+    public Course getVisibleCourse(String courseId, LoginUser user) {
+        Course course = getById(courseId);
+        if (Integer.valueOf(1).equals(course.getStatus())) {
+            return course;
+        }
+        if (user != null && user.getRole() == Role.TEACHER && course.getTeacherId().equals(user.getUserId())) {
+            return course;
+        }
+        if (user != null && user.getRole() == Role.STUDENT && scoreDao.existsSelection(user.getUserId(), courseId)) {
+            return course;
+        }
+        throw BusinessException.notFound("课程不存在");
+    }
+
+    private Course getById(String courseId) {
         return this.courseDao.findById(courseId).orElseThrow(() -> BusinessException.notFound("课程不存在"));
     }
 
